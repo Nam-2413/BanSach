@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-LeHoangNamBanhangApplication<banhang>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.lehoangnam.banhang.LeHoangNamBanhangApplication",
+            "projectName": "banhang",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}

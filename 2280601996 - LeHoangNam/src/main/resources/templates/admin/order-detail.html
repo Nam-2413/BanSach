@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Chi Tiết Đơn Hàng - NAM SHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Arial, sans-serif; }
+        .invoice-card { background: #fff; border: none; border-radius: 8px; max-width: 850px; margin: auto; }
+        .table thead { background-color: #343a40; color: white; }
+        .total-row { background-color: #f8f9fa; font-weight: bold; }
+        
+        /* Trạng thái đơn hàng màu sắc */
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .status-PENDING { background-color: #fff3cd; color: #856404; }
+        .status-CONFIRMED { background-color: #d4edda; color: #155724; }
+        .status-CANCELLED { background-color: #f8d7da; color: #721c24; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: white; padding: 0; }
+            .invoice-card { box-shadow: none !important; border: 1px solid #ddd; width: 100%; max-width: 100%; }
+            .container { width: 100%; max-width: 100%; padding: 0; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="card shadow-sm mb-4 no-print border-0">
+            <div class="card-body d-flex justify-content-between align-items-center bg-white rounded">
+                <div>
+                    <a th:href="@{/admin/orders}" class="btn btn-outline-secondary btn-sm me-2">
+                        <i class="bi bi-arrow-left"></i> Quay lại
+                    </a>
+                    <span class="fw-bold me-2">Trạng thái hiện tại:</span>
+                    <span th:class="'status-badge status-' + ${order.status}" th:text="${order.status}"></span>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <form th:action="@{/admin/order/update-status}" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="orderId" th:value="${order.id}">
+                        <select name="status" class="form-select form-select-sm" style="width: 150px;">
+                            <option value="PENDING" th:selected="${order.status == 'PENDING'}">Chờ xử lý</option>
+                            <option value="CONFIRMED" th:selected="${order.status == 'CONFIRMED'}">Duyệt đơn</option>
+                            <option value="CANCELLED" th:selected="${order.status == 'CANCELLED'}">Hủy đơn</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm">Cập nhật</button>
+                    </form>
+                    
+                    <button onclick="window.print()" class="btn btn-dark btn-sm">
+                        <i class="bi bi-printer"></i> In hóa đơn
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card invoice-card shadow-sm p-5">
+            <div class="row mb-4">
+                <div class="col-6">
+                    <h4 class="text-primary fw-bold">NAM SHOP</h4>
+                    <p class="text-muted small mb-0">123 Đường ABC, TP.HCM</p>
+                    <p class="text-muted small">Hotline: 0900.xxx.xxx</p>
+                </div>
+                <div class="col-6 text-end">
+                    <h2 class="fw-bold mb-0">HÓA ĐƠN</h2>
+                    <p class="mb-0 text-uppercase">Mã đơn: <strong th:text="'#' + ${order.id}"></strong></p>
+                    <p class="small text-muted" th:text="'Ngày đặt: ' + ${#dates.format(order.orderDate, 'dd/MM/yyyy HH:mm')}"></p>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h6 class="text-uppercase fw-bold text-muted small border-bottom pb-2 mb-3">Thông tin khách hàng</h6>
+                    <p class="mb-1">Họ tên: <strong th:text="${order.customerName}"></strong></p>
+                    <p class="mb-1">Số điện thoại: <span th:text="${order.phoneNumber}"></span></p>
+                    <p class="mb-0 small">Ghi chú: <em th:text="${order.note != null && order.note != '' ? order.note : 'Không có'}"></em></p>
+                </div>
+            </div>
+
+            <table class="table table-bordered">
+                <thead>
+                    <tr class="text-center small table-dark">
+                        <th>Sản phẩm</th>
+                        <th style="width: 80px;">SL</th>
+                        <th style="width: 150px;">Đơn giá</th>
+                        <th style="width: 150px;">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="item : ${order.orderDetails}">
+                        <td th:text="${item.productName}" class="fw-medium"></td>
+                        <td class="text-center" th:text="${item.quantity}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                        <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(item.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="3" class="text-end text-uppercase">Tổng thanh toán:</td>
+                        <td class="text-end text-danger fs-5" 
+                            th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="row mt-5 pt-3">
+                <div class="col-6 text-center">
+                    <p class="fw-bold mb-5 small">Khách hàng</p>
+                    <div class="mt-5 text-muted small">(Ký và ghi rõ họ tên)</div>
+                </div>
+                <div class="col-6 text-center">
+                    <p class="fw-bold mb-5 small">Người lập hóa đơn</p>
+                    <div class="mt-5 text-muted small">(Ký và ghi rõ họ tên)</div>
+                </div>
+            </div>
+            
+            <div class="mt-5 text-center no-print">
+                <p class="text-muted small">--- Cảm ơn bạn đã mua sắm tại NAM SHOP ---</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
